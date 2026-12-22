@@ -37,11 +37,21 @@ export default function DonationWidget({
   presets = [10, 20, 30, 50, 100],
   title = 'Give today',
   compact = false,
+  showAppealSelector = false,
+  cmsPresetAmounts,
+  hideDonationType = false,
+  alwaysShowFrequencyOptions = false,
+  submitLabel,
 }: {
   defaultAppeal?: string;
   presets?: number[];
   title?: string;
   compact?: boolean;
+  showAppealSelector?: boolean;
+  cmsPresetAmounts?: number[];
+  hideDonationType?: boolean;
+  alwaysShowFrequencyOptions?: boolean;
+  submitLabel?: string;
 }) {
   const idPrefix = useId().replace(/:/g, '');
   const defaultSlug = fallbackAppeals.find(
@@ -51,7 +61,9 @@ export default function DonationWidget({
   const [appealsLoaded, setAppealsLoaded] = useState(false);
   const [appeal, setAppeal] = useState(defaultSlug);
   const [frequency, setFrequency] = useState<BasketFrequency>('one-off');
-  const [amount, setAmount] = useState(String(presets.includes(30) ? 30 : presets[0]));
+  const [amount, setAmount] = useState(String(
+    cmsPresetAmounts ? cmsPresetAmounts[0] ?? '' : presets.includes(30) ? 30 : presets[0],
+  ));
   const [customAmount, setCustomAmount] = useState('');
   const [type, setType] = useState(compact ? 'Zakat' : 'Sadaqah');
   const [additionalItems, setAdditionalItems] = useState<ExtraItem[]>([]);
@@ -79,9 +91,12 @@ export default function DonationWidget({
           !selected.donationTypes.length || selected.donationTypes.includes(donationTypeValue(label)),
         );
         if (firstType) setType(firstType);
-        if (selected.donationOptions.length > 0) {
-          setAmount(String(selected.donationOptions[0].amount));
-        }
+        const selectedPresets = selected.allowCustomAmount === false
+          ? selected.donationOptions.map((option) => option.amount)
+          : cmsPresetAmounts?.length
+            ? cmsPresetAmounts
+            : selected.donationOptions.map((option) => option.amount);
+        setAmount(String(selectedPresets[0] ?? ''));
         setError('');
       })
       .catch(() => {
@@ -91,13 +106,19 @@ export default function DonationWidget({
         if (active) setAppealsLoaded(true);
       });
     return () => { active = false; };
-  }, [defaultAppeal]);
+  }, [cmsPresetAmounts, defaultAppeal]);
 
   const selectedAppeal = availableAppeals.find((item) => item.slug === appeal);
   const currentOptions = selectedAppeal?.donationOptions || [];
-  const currentPresets = currentOptions.length
+  const currentPresets = selectedAppeal?.allowCustomAmount === false
     ? currentOptions.map((option) => option.amount)
-    : selectedAppeal?.allowCustomAmount === false ? [] : presets;
+    : cmsPresetAmounts?.length
+      ? cmsPresetAmounts
+      : currentOptions.length
+        ? currentOptions.map((option) => option.amount)
+        : cmsPresetAmounts !== undefined
+          ? []
+          : presets;
   const currentTypes = donationTypes.filter((label) =>
     !selectedAppeal?.donationTypes.length
     || selectedAppeal.donationTypes.includes(donationTypeValue(label)),
@@ -124,8 +145,10 @@ export default function DonationWidget({
   function getPresets(slug: string): number[] {
     const selected = availableAppeals.find((item) => item.slug === slug);
     const options = selected?.donationOptions || [];
+    if (selected?.allowCustomAmount === false) return options.map((option) => option.amount);
+    if (cmsPresetAmounts?.length) return cmsPresetAmounts;
     if (options.length > 0) return options.map((option) => option.amount);
-    if (selected?.allowCustomAmount === false) return [];
+    if (cmsPresetAmounts !== undefined) return [];
     return slug === defaultSlug ? presets : [10, 20, 30, 50, 100];
   }
 
@@ -140,7 +163,7 @@ export default function DonationWidget({
   function chooseAppeal(slug: string) {
     setAppeal(slug);
     setCustomAmount('');
-    setAmount(String(getPresets(slug)[0] || 10));
+    setAmount(String(getPresets(slug)[0] || ''));
     const allowedTypes = getTypes(slug);
     if (allowedTypes[0]) setType(allowedTypes[0]);
   }
@@ -225,7 +248,7 @@ export default function DonationWidget({
   return (
     <form className={`box${compact ? ' quick-donate' : ''}`} onSubmit={addToBasket} aria-label="Donate">
       <h2>{title}</h2>
-      {!compact && <>
+      {(!compact || showAppealSelector) && <>
         <label className="l" htmlFor={`${idPrefix}-appeal`}>Appeal</label>
         <select id={`${idPrefix}-appeal`} value={appeal} onChange={(event) => chooseAppeal(event.target.value)} disabled={!appealsLoaded}>
           {availableAppeals.map((item) => <option key={item.slug} value={item.slug}>{item.title}</option>)}
@@ -237,9 +260,9 @@ export default function DonationWidget({
           <input type="radio" name="frequency" checked={frequency === 'one-off'} onChange={() => setFrequency('one-off')} />
           <span>One-off</span>
         </label>
-        {monthlyAllowed && (
+        {(monthlyAllowed || alwaysShowFrequencyOptions) && (
           <label className="chip">
-            <input type="radio" name="frequency" checked={frequency === 'monthly'} onChange={() => setFrequency('monthly')} />
+            <input type="radio" name="frequency" checked={frequency === 'monthly'} onChange={() => setFrequency('monthly')} disabled={!monthlyAllowed} />
             <span>Monthly</span>
           </label>
         )}
@@ -247,7 +270,9 @@ export default function DonationWidget({
       {!compact && <span className="l">Amount</span>}
       <div className="row amount-options">
         {currentPresets.map((preset) => {
-          const option = currentOptions.find((item) => item.amount === preset);
+          const option = (cmsPresetAmounts === undefined || selectedAppeal?.allowCustomAmount === false)
+            ? currentOptions.find((item) => item.amount === preset)
+            : undefined;
           return (
             <label className="chip" key={preset}>
               <input
@@ -275,12 +300,12 @@ export default function DonationWidget({
           onChange={(event) => setCustomAmount(event.target.value)}
         />
       </>}
-      {compact ? <>
+      {compact && !hideDonationType ? <>
         <label className="sr-only" htmlFor={`${idPrefix}-donation-type`}>Donation type</label>
         <select id={`${idPrefix}-donation-type`} value={type} onChange={(event) => setType(event.target.value)}>
           {renderDonationTypeOptions(currentTypes)}
         </select>
-      </> : <>
+      </> : !compact && <>
         <span className="l">Donation type</span>
         <div className="row">
           {currentTypes.map((donationType) => (
@@ -365,7 +390,7 @@ export default function DonationWidget({
 
       {error && <p className="err" role="alert">{error}</p>}
       <button className="btn full" disabled={!isReady || !appealsLoaded || !selectedAppeal || !amountsConfigured} type="submit">
-        {compact ? 'Give now' : `Add £${total.toFixed(2)}${frequency === 'monthly' ? ' monthly' : ''} to basket`}
+        {submitLabel || (compact ? 'Give now' : `Add £${total.toFixed(2)}${frequency === 'monthly' ? ' monthly' : ''} to basket`)}
       </button>
     </form>
   );

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import DonationWidget from '@/components/DonationWidget';
 
 export type HeroBannerSlide = {
   eyebrow?: string | null;
@@ -25,6 +26,8 @@ type Props = {
   campaignDescription?: string | null;
   buttonText?: string | null;
   buttonLink?: string | null;
+  donationWidgetEnabled?: boolean;
+  donationPresetAmounts?: number[];
 };
 
 export default function HeroBannerSlider({
@@ -35,6 +38,8 @@ export default function HeroBannerSlider({
   campaignDescription,
   buttonText,
   buttonLink,
+  donationWidgetEnabled = false,
+  donationPresetAmounts,
 }: Props) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -59,7 +64,7 @@ export default function HeroBannerSlider({
   }
 
   return (
-    <section id="islamic" className={`hero hero-slider${slide.sideImageURL ? ' hero--has-foreground' : ''}`} aria-roledescription="carousel" aria-label="Featured campaigns">
+    <section id="islamic" className={`hero hero-slider${slide.sideImageURL || donationWidgetEnabled ? ' hero--has-foreground' : ''}`} aria-roledescription="carousel" aria-label="Featured campaigns">
       <div className="hero-image" aria-hidden="true">
         {slide.videoURL ? (
           <video
@@ -84,9 +89,21 @@ export default function HeroBannerSlider({
           {description && <p>{description}</p>}
           {link && actionText && <Link className="btn" href={link}>{actionText}</Link>}
         </div>
-        {slide.sideImageURL && (
+        {(slide.sideImageURL || donationWidgetEnabled) && (
           <div className="hero-foreground">
-            <img src={slide.sideImageURL} alt={slide.sideImageAlt || ''} />
+            {donationWidgetEnabled ? (
+              <DonationWidget
+                compact
+                title="Donate Now"
+                showAppealSelector
+                cmsPresetAmounts={donationPresetAmounts}
+                hideDonationType
+                alwaysShowFrequencyOptions
+                submitLabel="Donate Now"
+              />
+            ) : (
+              <img src={slide.sideImageURL} alt={slide.sideImageAlt || ''} />
+            )}
           </div>
         )}
         {slides.length > 1 && (

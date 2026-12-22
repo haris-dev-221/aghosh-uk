@@ -6,13 +6,31 @@ export const HomePage: GlobalConfig = {
   label: 'Home Page',
   admin: {
     group: 'Site management',
-    description: 'Enable and edit homepage hero banners here. To add or reorder other sections, edit Pages → Home.',
+    description: 'Configure the homepage hero and banners here. To add or reorder other sections, edit Pages → Home.',
   },
   access: {
     read: () => true,
     update: canManageContent,
   },
   fields: [
+    {
+      name: 'enableHeroDonationWidget',
+      type: 'checkbox',
+      label: 'Show donation box in homepage hero',
+      defaultValue: false,
+    },
+    {
+      name: 'heroDonationAmounts',
+      type: 'array',
+      label: 'Homepage hero donation amounts',
+      defaultValue: [{ amount: 10 }, { amount: 25 }, { amount: 50 }, { amount: 100 }],
+      admin: {
+        description: 'Preset amount buttons shown in the homepage hero when the selected appeal allows custom amounts.',
+      },
+      fields: [
+        { name: 'amount', type: 'number', label: 'Amount (£)', min: 1, required: true },
+      ],
+    },
     {
       name: 'enableHeroSlider',
       type: 'checkbox',

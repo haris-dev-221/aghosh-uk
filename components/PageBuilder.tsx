@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { RichText } from '@payloadcms/richtext-lexical/react';
 import type { Page } from '@/payload-types';
 import AppealsHeroIllustration from './AppealsHeroIllustration';
+import DonationWidget from './DonationWidget';
 import HeroBannerSlider, { type HeroBannerSlide } from './HeroBannerSlider';
 
 type PageBlock = NonNullable<Page['content']>[number];
@@ -50,9 +51,13 @@ function SectionHeading({
 function HeroBlock({
   block,
   heroBanners,
+  donationWidgetEnabled,
+  donationPresetAmounts,
 }: {
   block: Extract<PageBlock, { blockType: 'hero' }>;
   heroBanners: HeroBannerSlide[];
+  donationWidgetEnabled: boolean;
+  donationPresetAmounts?: number[];
 }) {
   const blockSlides: HeroBannerSlide[] = block.enableHeroSlider
     ? (block.heroSlides || [])
@@ -92,12 +97,14 @@ function HeroBlock({
         campaignDescription={block.body}
         buttonText={block.buttonText}
         buttonLink={block.buttonLink}
+        donationWidgetEnabled={donationWidgetEnabled}
+        donationPresetAmounts={donationPresetAmounts}
       />
     );
   }
 
   return (
-    <section className={`hero${sideImageURL ? ' hero--has-foreground' : ''}`}>
+    <section className={`hero${sideImageURL || donationWidgetEnabled ? ' hero--has-foreground' : ''}`}>
       <div className="hero-image" aria-hidden="true">
         {videoURL ? (
           <video autoPlay loop muted playsInline preload="metadata" poster={imageURL}>
@@ -114,7 +121,19 @@ function HeroBlock({
           {block.body && <p>{block.body}</p>}
           <ActionLink text={block.buttonText || 'Donate Now'} href={block.buttonLink || '/donate'} />
         </div>
-        {sideImageURL && (
+        {donationWidgetEnabled ? (
+          <div className="hero-foreground">
+            <DonationWidget
+              compact
+              title="Donate Now"
+              showAppealSelector
+              cmsPresetAmounts={donationPresetAmounts}
+              hideDonationType
+              alwaysShowFrequencyOptions
+              submitLabel="Donate Now"
+            />
+          </div>
+        ) : sideImageURL && (
           <div className="hero-foreground">
             <img src={sideImageURL} alt={getImageAlt(block.sideImage, block.sideImageAlt)} />
           </div>
@@ -456,10 +475,27 @@ function StatsBlock({ block }: { block: Extract<PageBlock, { blockType: 'stats' 
   );
 }
 
-function PageBlockView({ block, heroBanners }: { block: PageBlock; heroBanners: HeroBannerSlide[] }) {
+function PageBlockView({
+  block,
+  heroBanners,
+  donationWidgetEnabled,
+  donationPresetAmounts,
+}: {
+  block: PageBlock;
+  heroBanners: HeroBannerSlide[];
+  donationWidgetEnabled: boolean;
+  donationPresetAmounts?: number[];
+}) {
   switch (block.blockType) {
     case 'hero':
-      return <HeroBlock block={block} heroBanners={heroBanners} />;
+      return (
+        <HeroBlock
+          block={block}
+          heroBanners={heroBanners}
+          donationWidgetEnabled={donationWidgetEnabled}
+          donationPresetAmounts={donationPresetAmounts}
+        />
+      );
     case 'appealsHero':
       return <AppealsHeroBlock block={block} />;
     case 'appealsBreadcrumb':
@@ -533,9 +569,13 @@ function PageBlockView({ block, heroBanners }: { block: PageBlock; heroBanners: 
 export default function PageBuilder({
   content,
   heroBanners = [],
+  donationWidgetEnabled = false,
+  donationPresetAmounts,
 }: {
   content: Page['content'];
   heroBanners?: HeroBannerSlide[];
+  donationWidgetEnabled?: boolean;
+  donationPresetAmounts?: number[];
 }) {
   return (
     <>
@@ -544,6 +584,8 @@ export default function PageBuilder({
           key={block.id || `${block.blockType}-${index}`}
           block={block}
           heroBanners={heroBanners}
+          donationWidgetEnabled={donationWidgetEnabled}
+          donationPresetAmounts={donationPresetAmounts}
         />
       ))}
     </>

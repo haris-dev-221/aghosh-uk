@@ -1381,13 +1381,23 @@ export interface Navigation {
   createdAt?: string | null;
 }
 /**
- * Enable and edit homepage hero banners here. To add or reorder other sections, edit Pages → Home.
+ * Configure the homepage hero and banners here. To add or reorder other sections, edit Pages → Home.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "home-page".
  */
 export interface HomePage {
   id: number;
+  enableHeroDonationWidget?: boolean | null;
+  /**
+   * Preset amount buttons shown in the homepage hero when the selected appeal allows custom amounts.
+   */
+  heroDonationAmounts?:
+    | {
+        amount: number;
+        id?: string | null;
+      }[]
+    | null;
   enableHeroSlider?: boolean | null;
   heroBanners?:
     | {
@@ -1511,6 +1521,13 @@ export interface NavigationSelect<T extends boolean = true> {
  * via the `definition` "home-page_select".
  */
 export interface HomePageSelect<T extends boolean = true> {
+  enableHeroDonationWidget?: T;
+  heroDonationAmounts?:
+    | T
+    | {
+        amount?: T;
+        id?: T;
+      };
   enableHeroSlider?: T;
   heroBanners?:
     | T

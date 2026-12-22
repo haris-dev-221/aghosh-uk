@@ -5,6 +5,7 @@ import { getPayload } from 'payload';
 import config from '@payload-config';
 import PageBuilder from '@/components/PageBuilder';
 import HeroBannerSlider, { type HeroBannerSlide } from '@/components/HeroBannerSlider';
+import DonationWidget from '@/components/DonationWidget';
 import StatsBand from '@/components/StatsBand';
 
 export const dynamic = 'force-dynamic';
@@ -89,10 +90,22 @@ export default async function Home() {
           }];
         })
     : [];
+  const donationPresetAmounts = (homeSettings.heroDonationAmounts || [])
+    .map((option) => option.amount)
+    .filter((amount): amount is number => typeof amount === 'number');
 
   return page
-    ? <PageBuilder content={page.content} heroBanners={heroBanners} />
-    : <StaticHomepage heroBanners={heroBanners} />;
+    ? <PageBuilder
+        content={page.content}
+        heroBanners={heroBanners}
+        donationWidgetEnabled={Boolean(homeSettings.enableHeroDonationWidget)}
+        donationPresetAmounts={donationPresetAmounts}
+      />
+    : <StaticHomepage
+        heroBanners={heroBanners}
+        donationWidgetEnabled={Boolean(homeSettings.enableHeroDonationWidget)}
+        donationPresetAmounts={donationPresetAmounts}
+      />;
 }
 
 const imageRoot = 'https://alkhidmat.org.uk/wp-content/uploads';
@@ -197,7 +210,15 @@ const stories = [
   },
 ];
 
-function StaticHomepage({ heroBanners = [] }: { heroBanners?: HeroBannerSlide[] }) {
+function StaticHomepage({
+  heroBanners = [],
+  donationWidgetEnabled = false,
+  donationPresetAmounts = [],
+}: {
+  heroBanners?: HeroBannerSlide[];
+  donationWidgetEnabled?: boolean;
+  donationPresetAmounts?: number[];
+}) {
   return (
     <>
       {heroBanners.length > 0 ? (
@@ -207,6 +228,8 @@ function StaticHomepage({ heroBanners = [] }: { heroBanners?: HeroBannerSlide[] 
           campaignTitle="GAZA WINTER EMERGENCY"
           campaignKicker="AGHOSH UK PRESENTS"
           campaignDescription="Emergency winter support for families in Gaza."
+          donationWidgetEnabled={donationWidgetEnabled}
+          donationPresetAmounts={donationPresetAmounts}
         />
       ) : (
         <section className="hero hero--has-foreground">
@@ -220,7 +243,19 @@ function StaticHomepage({ heroBanners = [] }: { heroBanners?: HeroBannerSlide[] 
               <p>Emergency winter support for families in Gaza.</p>
             </div>
             <div className="hero-foreground">
-              <img src={`${imageRoot}/2026/07/Home-Page-Images-01.jpg-scaled.webp`} alt="Humanitarian aid for families" />
+              {donationWidgetEnabled ? (
+                <DonationWidget
+                  compact
+                  title="Donate Now"
+                  showAppealSelector
+                  cmsPresetAmounts={donationPresetAmounts}
+                  hideDonationType
+                  alwaysShowFrequencyOptions
+                  submitLabel="Donate Now"
+                />
+              ) : (
+                <img src={`${imageRoot}/2026/07/Home-Page-Images-01.jpg-scaled.webp`} alt="Humanitarian aid for families" />
+              )}
             </div>
           </div>
         </section>

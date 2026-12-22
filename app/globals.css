@@ -114,6 +114,9 @@ nav.main a:hover, nav.main a:focus-visible { color: #174880; text-decoration: no
 .campaign-title p { max-width: 540px; margin: 18px 0 8px; overflow-wrap: anywhere; font-size: 20px; font-weight: 500; text-shadow: 0 1px 5px #111; }
 .hero-foreground { display: flex; min-width: 0; min-height: 320px; align-items: center; justify-content: center; padding: 24px 0 46px; }
 .hero-foreground img { display: block; width: 100%; max-height: 400px; object-fit: contain; }
+.hero-foreground .quick-donate { width: min(100%, 420px); margin-left: auto; }
+.chip input:disabled { cursor: not-allowed; }
+.chip input:disabled + span { cursor: not-allowed; opacity: .55; }
 .hero-slider .hero-image img { animation: hero-slide-in .45s ease-out; }
 .hero-slider-controls { position: absolute; right: 22px; bottom: 14px; left: 22px; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .hero-slider-controls button { min-width: 30px; min-height: 30px; border: 1px solid rgba(255,255,255,.8); border-radius: 20px; background: rgba(15,18,21,.62); color: #fff; font: 600 12px "Public Sans", Arial, sans-serif; cursor: pointer; }
